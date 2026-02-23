@@ -4,8 +4,6 @@ const express = require('express');
 const compression = require('compression');
 const cors = require('cors');
 const path = require('path');
-const swaggerUi = require('swagger-ui-express');
-
 const transactionsRouter = require('./routes/transactions');
 const analyticsRouter = require('./routes/analytics');
 const routingRouter = require('./routes/routing');
@@ -31,9 +29,35 @@ app.get('/health', (req, res) => {
 });
 
 // ── Swagger UI ────────────────────────────────────────────────────────────────
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-  customSiteTitle: 'FreshCart Auth Optimizer API',
-}));
+// Served via CDN so it works in both local and Vercel serverless environments.
+app.get('/api/docs', (req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreshCart Auth Optimizer API</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.onload = () => {
+      SwaggerUIBundle({
+        url: '/api/docs.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+        layout: 'StandaloneLayout',
+      });
+    };
+  </script>
+</body>
+</html>`);
+});
 app.get('/api/docs.json', (req, res) => res.json(swaggerSpec));
 
 // ── API routes ────────────────────────────────────────────────────────────────
