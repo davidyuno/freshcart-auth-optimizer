@@ -30,7 +30,16 @@ app.get('/health', (req, res) => {
 
 // ── Swagger UI ────────────────────────────────────────────────────────────────
 // Served via CDN so it works in both local and Vercel serverless environments.
+// The spec is embedded inline with the server URL derived from the request host
+// so it always reflects the current environment (localhost, preview, prod).
+function buildSpec(req) {
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  return { ...swaggerSpec, servers: [{ url: `${protocol}://${host}` }] };
+}
+
 app.get('/api/docs', (req, res) => {
+  const spec = JSON.stringify(buildSpec(req));
   res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -47,7 +56,7 @@ app.get('/api/docs', (req, res) => {
   <script>
     window.onload = () => {
       SwaggerUIBundle({
-        url: '/api/docs.json',
+        spec: ${spec},
         dom_id: '#swagger-ui',
         deepLinking: true,
         presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
@@ -58,7 +67,7 @@ app.get('/api/docs', (req, res) => {
 </body>
 </html>`);
 });
-app.get('/api/docs.json', (req, res) => res.json(swaggerSpec));
+app.get('/api/docs.json', (req, res) => res.json(buildSpec(req)));
 
 // ── API routes ────────────────────────────────────────────────────────────────
 app.use('/api/transactions', transactionsRouter);
